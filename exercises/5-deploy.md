@@ -12,8 +12,8 @@
 ### Approve
 3. Try `make gate`. It refuses, because the protected code changed.
 4. In your own terminal, run `make approve`. Read the diff properly, then approve it. Commit the new file in `approvals/code/`.
-5. Run `make ci`, push, and open the pull request. CI runs, and `approval-gate` waits.
-6. Approve it on GitHub as you did in exercise 0, then merge. Optional: first push one more commit, and watch the gate ask again.
+5. Run `make ci`, push, and open the pull request. CI runs, and GitHub waits for the code owner.
+6. Approve it as the code owner, as you did in exercise 0, then merge it from your own account. Optional: before merging, push one more commit and watch GitHub cancel the approval.
 
 ### Release
 Merging accepted the code. A version tag says "ship this", and it has its own approval.
@@ -41,7 +41,7 @@ Merging accepted the code. A version tag says "ship this", and it has its own ap
 14. Check that a link you create on `localhost:8083` expires.
 
 ## Expected result
-- The pull request could not be merged until you approved the protected code.
+- The pull request could not be merged until the code owner approved the protected code.
 - Production refused a version without a tag and a ticket for that exact tag.
 - `v0.2.0` is published under **Releases** on GitHub.
 - You rolled staging back and forward again.

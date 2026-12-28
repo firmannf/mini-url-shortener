@@ -28,5 +28,13 @@ if ! grep -q '"Cache-Control", "no-store"' $module/http/redirect.go; then
   bad=1
 fi
 
+# GitHub reads CODEOWNERS; the hooks and release tools read protected-paths.txt.
+if ! lists=$(diff <(grep -vE '^(#|$)' approvals/protected-paths.txt | sed 's|^|/|' | sort) \
+  <(awk '!/^(#|$)/ {print (NF > 1 ? $1 : $1 " (no owner)")}' .github/CODEOWNERS | sort)); then
+  echo "policy: .github/CODEOWNERS and approvals/protected-paths.txt must list the same paths"
+  sed 's/^/  /' <<<"$lists"
+  bad=1
+fi
+
 [ $bad -eq 0 ] && echo "Policy checks passed"
 exit $bad
