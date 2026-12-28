@@ -7,6 +7,8 @@ A learner uses this repo to practise. When they ask for a change, make it in ful
 - Test: `make test`
 - Lint: `make lint`
 - Policy: `make policy`
+- Eval checker: `make evals-check` (no model calls)
+- Release rehearsal: `make rehearse` (runs in a throwaway copy)
 - Everything CI runs: `make ci`
 
 ## Conventions
