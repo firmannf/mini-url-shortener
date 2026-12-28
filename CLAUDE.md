@@ -28,4 +28,5 @@ Run build, test, lint and policy before you report a task complete, and show the
 - `approvals/protected-paths.txt` lists code that needs a human review.
 
 ## Things Claude gets wrong
+- Recording a click must never stop a redirect. Visitors send any `Referer` they like, at any length.
 - Do not log target URLs, whole or in part. They can carry tokens. Log the short code.

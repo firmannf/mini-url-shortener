@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -40,7 +41,7 @@ func TestRedirectHonorsExpiry(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			clicks := &fakeRecorder{}
-			redirect := NewRedirect(fakeFinder{entity.Link{Code: "abc", URL: "https://example.com", ExpiresAt: tt.expires}}, clicks)
+			redirect := NewRedirect(fakeFinder{entity.Link{Code: "abc", URL: "https://example.com", ExpiresAt: tt.expires}}, clicks, slog.New(slog.DiscardHandler))
 			redirect.now = func() time.Time { return tt.now }
 
 			target, err := redirect.Execute(t.Context(), "abc", "")
@@ -60,7 +61,7 @@ func TestRedirectHonorsExpiry(t *testing.T) {
 
 func TestRedirectWorksWhenTheClickCannotBeStored(t *testing.T) {
 	clicks := &fakeRecorder{err: errors.New("disk full")}
-	redirect := NewRedirect(fakeFinder{entity.Link{Code: "abc", URL: "https://example.com"}}, clicks)
+	redirect := NewRedirect(fakeFinder{entity.Link{Code: "abc", URL: "https://example.com"}}, clicks, slog.New(slog.DiscardHandler))
 
 	target, err := redirect.Execute(t.Context(), "abc", "")
 	if err != nil || target != "https://example.com" {

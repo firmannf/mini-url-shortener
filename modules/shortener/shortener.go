@@ -35,7 +35,7 @@ func RegisterRoutes(mux *http.ServeMux, deps Dependencies) {
 	clicks := repository.NewClicks(deps.DB)
 
 	create := usecase.NewCreate(links, urlsafety.Check)
-	redirect := usecase.NewRedirect(links, clicks)
+	redirect := usecase.NewRedirect(links, clicks, deps.Logger)
 	stats := usecase.NewStats(links, clicks)
 
 	mux.Handle("POST /links", shortenerhttp.NewCreateHandler(create, deps.Logger, deps.BaseURL))
