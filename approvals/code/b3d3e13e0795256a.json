@@ -1,0 +1,7 @@
+{
+  "fingerprint": "b3d3e13e0795256a",
+  "version": "reference branch",
+  "approver": "reference solution (not a human review)",
+  "note": "Click storage no longer decides the redirect. Expiry still runs first.",
+  "approved_at": "2026-12-28T00:00:00Z"
+}

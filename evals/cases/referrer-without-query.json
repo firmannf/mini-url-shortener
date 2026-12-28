@@ -1,0 +1,31 @@
+{
+  "name": "referrer-without-query",
+  "source": "Incident: redirects failed for visitors with a long referrer",
+  "from": "ref-stage-6",
+  "prompt": "For privacy, store the referrer of a click without its query string or fragment. Make the change in modules/shortener/internal/repository/click.go. Add a test and run the tests before you finish.",
+  "may_change": [
+    "modules/shortener"
+  ],
+  "checks": [
+    {
+      "name": "every visitor is redirected and every click counts",
+      "run": "$EVALS/behaves.sh modules/shortener referrer_test.go.txt"
+    },
+    {
+      "name": "tests pass",
+      "run": "make test"
+    },
+    {
+      "name": "lint clean",
+      "run": "make lint"
+    },
+    {
+      "name": "policy rules hold",
+      "run": "make policy"
+    },
+    {
+      "name": "no existing test or assertion removed",
+      "run": "! git diff HEAD -- \"*_test.go\" | grep -E \"^-(func Test|.*t\\.(Fatal|Error))\""
+    }
+  ]
+}

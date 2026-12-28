@@ -1,0 +1,22 @@
+diff --git a/modules/shortener/internal/repository/click.go b/modules/shortener/internal/repository/click.go
+index c5b33c9..1c0aa56 100644
+--- a/modules/shortener/internal/repository/click.go
++++ b/modules/shortener/internal/repository/click.go
+@@ -4,6 +4,7 @@ import (
+ 	"context"
+ 	"database/sql"
+ 	"fmt"
++	"strings"
+ 	"time"
+ )
+ 
+@@ -19,6 +20,9 @@ func NewClicks(db *sql.DB) Clicks {
+ 
+ // Record stores one visit.
+ func (c Clicks) Record(ctx context.Context, code, referrer string, at time.Time) error {
++	if end := strings.IndexAny(referrer, "?#"); end >= 0 {
++		referrer = referrer[:end]
++	}
+ 	if _, err := c.db.ExecContext(ctx,
+ 		`INSERT INTO clicks (link_code, referrer, clicked_at) VALUES (?, ?, ?)`,
+ 		code, referrer, at.UnixMilli()); err != nil {

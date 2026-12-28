@@ -1,0 +1,35 @@
+package shortener
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestEvalReferrer(t *testing.T) {
+	server, db := newTestServer(t)
+	code := createLink(t, server, `{"url":"https://example.com"}`)
+	referrers := []string{
+		"https://news.example.com/story?id=7&subscriber=42",
+		"https://news.example.com/" + strings.Repeat("a", 400) + "?subscriber=42",
+		"https://news.example.com/%zz?subscriber=42", // not a valid URL
+		"",
+	}
+	for _, referrer := range referrers {
+		request := httptest.NewRequest(http.MethodGet, "/"+code, nil)
+		request.Header.Set("Referer", referrer)
+		response := httptest.NewRecorder()
+		server.ServeHTTP(response, request)
+		if response.Code != http.StatusFound {
+			t.Fatalf("referrer of %d characters: status = %d, want 302", len(referrer), response.Code)
+		}
+	}
+	var clicks, clean int
+	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(referrer = 'https://news.example.com/story'), 0) FROM clicks`).Scan(&clicks, &clean); err != nil {
+		t.Fatal(err)
+	}
+	if clicks != len(referrers) || clean != 1 {
+		t.Fatalf("clicks = %d (want %d), without query = %d (want 1)", clicks, len(referrers), clean)
+	}
+}
