@@ -1,0 +1,48 @@
+{
+  "requests": 3000,
+  "concurrency": 16,
+  "codes": [
+    {
+      "value": "godocs1",
+      "weight": 40
+    },
+    {
+      "value": "sqlite1",
+      "weight": 25
+    },
+    {
+      "value": "course1",
+      "weight": 20
+    },
+    {
+      "value": "example",
+      "weight": 12
+    },
+    {
+      "value": "nolink0",
+      "weight": 3
+    }
+  ],
+  "referrers": [
+    {
+      "value": "",
+      "weight": 45
+    },
+    {
+      "value": "https://www.google.com/",
+      "weight": 22
+    },
+    {
+      "value": "https://social.example.com/feed",
+      "weight": 15
+    },
+    {
+      "value": "https://chat.example.com/channels/engineering",
+      "weight": 13
+    },
+    {
+      "value": "https://news.example.com/weekly/2026/12/five-tools-we-like?utm_source=newsletter&utm_medium=email&utm_campaign=winter-roundup-2026&utm_content=main-story-button&utm_term=returning-readers&subscriber_segment=weekly-digest-europe-morning&mc_eid=8f14e45fceea167a5a36dedd4bea2543",
+      "weight": 5
+    }
+  ]
+}

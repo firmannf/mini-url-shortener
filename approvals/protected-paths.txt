@@ -1,0 +1,15 @@
+# Code a person must review before it ships. End folders with a slash.
+modules/shortener/internal/entity/link.go
+modules/shortener/internal/http/redirect.go
+modules/shortener/internal/usecase/redirect.go
+modules/shortener/internal/urlsafety/
+
+# The gate itself.
+approvals/protected-paths.txt
+internal/approval/
+internal/deploy/
+cmd/approve/
+.claude/settings.json
+.claude/hooks/
+.github/workflows/
+.github/CODEOWNERS

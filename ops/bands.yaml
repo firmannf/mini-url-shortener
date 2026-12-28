@@ -1,0 +1,11 @@
+# What happens when a production metric leaves its normal range.
+# Normal is the mean of the last 30 days of hourly readings in ops/history.
+baseline: rolling_30d
+rules: western_electric
+metrics:
+  redirect_error_rate: { unit: "%", min_sigma: 0.05 }
+  redirect_p95_ms: { unit: ms, min_sigma: 1 }
+tiers:
+  1sigma: { action: log }
+  2sigma: { action: diagnose, tools: "Read,Grep,Glob" }
+  3sigma: { action: propose, tools: "Read,Grep,Glob,mcp__deploy-prod__rollback", routes: [pull_request, "runbook:rollback"] }

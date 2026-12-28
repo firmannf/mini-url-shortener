@@ -1,0 +1,47 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/firmannf/mini-url-shortener/modules/shortener/internal/entity"
+)
+
+// ErrLinkNotFound means no link has the code.
+var ErrLinkNotFound = errors.New("link not found")
+
+// LinkFinder looks links up. It returns ErrLinkNotFound for an unknown code.
+type LinkFinder interface {
+	FindByCode(ctx context.Context, code string) (entity.Link, error)
+}
+
+// ClickRecorder stores one visit to a link.
+type ClickRecorder interface {
+	Record(ctx context.Context, code, referrer string, at time.Time) error
+}
+
+// Redirect decides where a visitor goes.
+type Redirect struct {
+	links  LinkFinder
+	clicks ClickRecorder
+	now    func() time.Time
+}
+
+// NewRedirect returns a Redirect that counts each visit.
+func NewRedirect(links LinkFinder, clicks ClickRecorder) Redirect {
+	return Redirect{links: links, clicks: clicks, now: time.Now}
+}
+
+// Execute returns the URL for code and counts the click.
+func (r Redirect) Execute(ctx context.Context, code, referrer string) (string, error) {
+	link, err := r.links.FindByCode(ctx, code)
+	if err != nil {
+		return "", fmt.Errorf("find link: %w", err)
+	}
+	if err := r.clicks.Record(ctx, link.Code, referrer, r.now().UTC()); err != nil {
+		return "", fmt.Errorf("record click: %w", err)
+	}
+	return link.URL, nil
+}

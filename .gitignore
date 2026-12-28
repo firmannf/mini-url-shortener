@@ -1,0 +1,11 @@
+/bin/
+/var/
+/worktrees/
+*.db
+*.db-shm
+*.db-wal
+.env
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/
+.fix-mode

@@ -1,0 +1,13 @@
+{
+  "requests": 200,
+  "concurrency": 4,
+  "codes": [
+    { "value": "godocs1", "weight": 5 },
+    { "value": "example", "weight": 4 },
+    { "value": "nolink0", "weight": 1 }
+  ],
+  "referrers": [
+    { "value": "", "weight": 1 },
+    { "value": "https://www.google.com/", "weight": 1 }
+  ]
+}
