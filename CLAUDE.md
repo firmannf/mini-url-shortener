@@ -4,6 +4,7 @@ A learner uses this repo to practise. When they ask for a change, make it in ful
 
 ## Commands
 - Setup: `make setup`, then `make run` (localhost:8080)
+- Build: `make build`
 - Test: `make test`
 - Lint: `make lint`
 - Policy: `make policy`
