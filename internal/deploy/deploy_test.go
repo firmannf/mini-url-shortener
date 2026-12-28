@@ -32,24 +32,33 @@ func TestReleaseRefusesWithoutApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	release := func(env string) error {
+	if out, err := exec.Command("git", "-C", root, "tag", "v1.0.0").CombinedOutput(); err != nil {
+		t.Fatalf("tag: %s", out)
+	}
+	release := func(env, version string) error {
 		target, err := New(root, env)
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = target.Release(t.Context(), "HEAD", "")
+		_, err = target.Release(t.Context(), version, "CHG-0001")
 		return err
 	}
 	for _, env := range []string{"staging", "prod"} {
-		if err := release(env); !errors.Is(err, approval.ErrNotApproved) {
+		if err := release(env, "v1.0.0"); !errors.Is(err, approval.ErrNotApproved) {
 			t.Fatalf("%s without code approval: %v", env, err)
 		}
 	}
 	if _, err := store.ApproveCode(commit, "reviewer", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := release("prod"); !errors.Is(err, approval.ErrNotApproved) {
+	if err := release("prod", "v1.0.0"); !errors.Is(err, approval.ErrNotApproved) {
 		t.Fatalf("prod without a ticket: %v", err)
+	}
+	if _, err := store.ApproveRelease("v1.0.0", "manager", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := release("prod", commit); !errors.Is(err, approval.ErrNotApproved) {
+		t.Fatalf("prod by commit, not tag: %v", err)
 	}
 }
 

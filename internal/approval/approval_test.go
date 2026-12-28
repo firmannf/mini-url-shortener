@@ -69,22 +69,36 @@ func TestEmptyingTheListNeedsApproval(t *testing.T) {
 	}
 }
 
-func TestReleaseApprovalCoversOneVersion(t *testing.T) {
+func TestReleaseApprovalCoversOneTagAtOneCommit(t *testing.T) {
 	store, commit := newRepo(t)
+	tag := func(name, sha string) {
+		t.Helper()
+		if _, err := store.git("tag", "-f", name, sha); err != nil {
+			t.Fatal(err)
+		}
+	}
 	first := commit("a", "1")
-	record, err := store.ApproveRelease(first, "manager", "")
+	tag("v1.0.0", first)
+	tag("v1.0.1", first)
+	record, err := store.ApproveRelease("v1.0.0", "manager", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.CheckRelease(first, record.Ticket); err != nil {
+	if _, err := store.CheckRelease("v1.0.0", record.Ticket); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.CheckRelease(commit("a", "2"), record.Ticket); !errors.Is(err, ErrNotApproved) {
-		t.Fatalf("other version: %v", err)
-	}
 	for _, ticket := range []string{"", "CHG-9999", "../code/x"} {
-		if _, err := store.CheckRelease(first, ticket); !errors.Is(err, ErrNotApproved) {
+		if _, err := store.CheckRelease("v1.0.0", ticket); !errors.Is(err, ErrNotApproved) {
 			t.Fatalf("ticket %q: %v", ticket, err)
 		}
+	}
+	for _, version := range []string{"v1.0.1", first, "HEAD", "v1.0", "v01.0.0"} {
+		if _, err := store.CheckRelease(version, record.Ticket); !errors.Is(err, ErrNotApproved) {
+			t.Fatalf("version %q: %v", version, err)
+		}
+	}
+	tag("v1.0.0", commit("a", "2"))
+	if _, err := store.CheckRelease("v1.0.0", record.Ticket); !errors.Is(err, ErrNotApproved) {
+		t.Fatalf("moved tag: %v", err)
 	}
 }

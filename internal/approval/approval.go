@@ -2,7 +2,8 @@
 //
 // A code approval covers the exact contents of the protected files at a
 // commit. Changing any of them changes the fingerprint, so the approval no
-// longer applies. A release approval covers one commit.
+// longer applies. A release approval covers one version tag and the commit it
+// pointed to, so moving the tag ends the approval.
 package approval
 
 import (
@@ -26,12 +27,16 @@ const ListFile = "approvals/protected-paths.txt"
 // ErrNotApproved means no matching approval exists.
 var ErrNotApproved = errors.New("not approved")
 
-var ticketPattern = regexp.MustCompile(`^CHG-[0-9]{4}$`)
+var (
+	ticketPattern = regexp.MustCompile(`^CHG-[0-9]{4}$`)
+	tagPattern    = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+)
 
 // Record is one approval.
 type Record struct {
 	Ticket      string    `json:"ticket,omitempty"`
 	Fingerprint string    `json:"fingerprint,omitempty"`
+	Tag         string    `json:"tag,omitempty"`
 	Version     string    `json:"version"`
 	Approver    string    `json:"approver"`
 	Note        string    `json:"note,omitempty"`
@@ -50,6 +55,14 @@ func (s Store) Resolve(version string) (string, error) {
 		return "", fmt.Errorf("unknown version %q", version)
 	}
 	return strings.TrimSpace(out), nil
+}
+
+// ResolveTag returns the commit behind a version tag such as v1.2.0.
+func (s Store) ResolveTag(tag string) (string, error) {
+	if !tagPattern.MatchString(tag) {
+		return "", fmt.Errorf("%w: production releases need a version tag such as v1.2.0, not %q", ErrNotApproved, tag)
+	}
+	return s.Resolve("refs/tags/" + tag)
 }
 
 // ProtectedPaths returns the paths protected at commit.
@@ -95,16 +108,20 @@ func (s Store) CheckCode(commit string) (Record, error) {
 	return record, err
 }
 
-// CheckRelease returns the release approval that ticket gives commit.
-func (s Store) CheckRelease(commit, ticket string) (Record, error) {
+// CheckRelease returns the release approval that ticket gives tag.
+func (s Store) CheckRelease(tag, ticket string) (Record, error) {
+	commit, err := s.ResolveTag(tag)
+	if err != nil {
+		return Record{}, err
+	}
 	if !ticketPattern.MatchString(ticket) {
 		return Record{}, fmt.Errorf("%w: production needs an approved change ticket such as CHG-0001. "+
-			"A person must run `make approve-release VERSION=%s`", ErrNotApproved, commit[:7])
+			"A person must run `make approve-release VERSION=%s`", ErrNotApproved, tag)
 	}
 	record, err := s.read("releases", ticket)
-	if errors.Is(err, fs.ErrNotExist) || (err == nil && (record.Ticket != ticket || record.Version != commit)) {
-		return Record{}, fmt.Errorf("%w: %s does not approve version %s. "+
-			"A person must run `make approve-release VERSION=%s`", ErrNotApproved, ticket, commit[:7], commit[:7])
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && (record.Ticket != ticket || record.Tag != tag || record.Version != commit)) {
+		return Record{}, fmt.Errorf("%w: %s does not approve %s at commit %s. "+
+			"A person must run `make approve-release VERSION=%s`", ErrNotApproved, ticket, tag, commit[:7], tag)
 	}
 	return record, err
 }
@@ -119,11 +136,15 @@ func (s Store) ApproveCode(commit, approver, note string) (Record, error) {
 	return record, s.write("code", fingerprint, record)
 }
 
-// ApproveRelease stores a release approval under the next free ticket number.
-func (s Store) ApproveRelease(commit, approver, note string) (Record, error) {
+// ApproveRelease stores a release approval for tag under the next free ticket.
+func (s Store) ApproveRelease(tag, approver, note string) (Record, error) {
+	commit, err := s.ResolveTag(tag)
+	if err != nil {
+		return Record{}, err
+	}
 	for number := 1; number <= 9999; number++ {
 		ticket := fmt.Sprintf("CHG-%04d", number)
-		record := Record{Ticket: ticket, Version: commit, Approver: approver, Note: note, ApprovedAt: now()}
+		record := Record{Ticket: ticket, Tag: tag, Version: commit, Approver: approver, Note: note, ApprovedAt: now()}
 		err := s.write("releases", ticket, record)
 		if errors.Is(err, fs.ErrExist) {
 			continue

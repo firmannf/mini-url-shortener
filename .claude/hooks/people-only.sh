@@ -12,6 +12,8 @@ has 'make +(-[^ ]+ +)*approve|(cmd|bin)/approve +(code|release)' &&
   block "Approvals belong to a person. Show them the change and ask them to run this in their own terminal."
 has 'gh +pr +(merge|review)|pending_deployments|gh +api.*(/merge|/reviews|/environments|/protection)' &&
   block "Approving and merging belong to a person. Give them the pull request link."
+has 'gh +release +(create|edit|delete)' &&
+  block "GitHub releases are published by the release workflow, after a person approves it. Push a version tag instead."
 has 'approvals/(code|releases)' && has '>|\b(tee|cp|mv|rm|ln|touch|sed|perl|python3?|dd|install)\b' &&
   block "Only a person may create or change approvals. Ask them to run make approve."
 has '\bgit\b.*\breference\b' && ! has '\bgit +commit\b' &&

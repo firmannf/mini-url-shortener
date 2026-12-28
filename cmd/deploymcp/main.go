@@ -67,13 +67,13 @@ func show(result any, err error) error {
 }
 
 type releaseInput struct {
-	Version string `json:"version" jsonschema:"commit SHA to release"`
+	Version string `json:"version" jsonschema:"what to release: a commit SHA, or a version tag such as v1.0.0, which production requires"`
 	Ticket  string `json:"ticket,omitempty" jsonschema:"approved change ticket, required in production"`
 }
 
 func serve(ctx context.Context, env *deploy.Environment) error {
 	server := mcp.NewServer(&mcp.Implementation{Name: "deploy-" + env.Name, Version: "1.0.0"}, nil)
-	mcp.AddTool(server, &mcp.Tool{Name: "release", Description: "Release a commit to " + env.Name},
+	mcp.AddTool(server, &mcp.Tool{Name: "release", Description: "Release a version to " + env.Name},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in releaseInput) (*mcp.CallToolResult, deploy.State, error) {
 			state, err := env.Release(ctx, in.Version, in.Ticket)
 			return nil, state, err

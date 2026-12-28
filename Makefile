@@ -56,10 +56,10 @@ gate: ## Check that protected code at VERSION has a human approval
 approve: ## People only: review and approve protected code
 	@go run ./cmd/approve code
 
-approve-release: ## People only: authorize VERSION for production
+approve-release: ## People only: authorize a tag for production: VERSION=v1.0.0
 	@go run ./cmd/approve release -version $(VERSION)
 
-release: ## Release: make release ENV=dev|staging|prod [VERSION=] [TICKET=]
+release: ## Release VERSION to ENV. Prod needs VERSION=v1.0.0 TICKET=CHG-0001
 	@$(DEPLOY) release $(VERSION) $(TICKET)
 
 status: ## Health of ENV under a little traffic

@@ -2,7 +2,7 @@
 
 - `protected-paths.txt` lists the code a person must review. The edit hook, the release tools and the GitHub gate all read it.
 - `code/` holds one record for each reviewed state of that code. The file name is a fingerprint of the contents, so changing any protected file ends the approval.
-- `releases/` holds change tickets. Each one authorizes a single version for production.
+- `releases/` holds change tickets. Each one authorizes one version tag, at one commit, for production. Moving the tag ends the approval.
 
 Create records with `make approve` and `make approve-release`, never by hand.
 

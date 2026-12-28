@@ -76,14 +76,15 @@ func (e *Environment) URL() string { return fmt.Sprintf("http://localhost:%d", e
 func (e *Environment) Dir() string { return filepath.Join(e.root, "var", "envs", e.Name) }
 
 // Release builds version, checks its approvals and makes it live. Staging
-// needs approved protected code; production also needs a change ticket.
+// needs approved protected code; production also needs a
+// version tag and a change ticket for it.
 func (e *Environment) Release(ctx context.Context, version, ticket string) (State, error) {
 	store := approval.Store{Root: e.root}
 	commit, err := store.Resolve(version)
 	if err != nil {
 		return State{}, err
 	}
-	if err := e.authorize(store, commit, ticket); err != nil {
+	if err := e.authorize(store, version, commit, ticket); err != nil {
 		return State{}, err
 	}
 	if err := e.build(ctx, commit); err != nil {
@@ -107,7 +108,7 @@ func (e *Environment) Release(ctx context.Context, version, ticket string) (Stat
 	return live, err
 }
 
-func (e *Environment) authorize(store approval.Store, commit, ticket string) error {
+func (e *Environment) authorize(store approval.Store, version, commit, ticket string) error {
 	if e.Name == "dev" {
 		return nil
 	}
@@ -115,7 +116,7 @@ func (e *Environment) authorize(store approval.Store, commit, ticket string) err
 		return err
 	}
 	if e.Name == "prod" {
-		_, err := store.CheckRelease(commit, ticket)
+		_, err := store.CheckRelease(version, ticket)
 		return err
 	}
 	return nil

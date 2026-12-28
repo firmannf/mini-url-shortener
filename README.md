@@ -70,7 +70,15 @@ make rollback ENV=dev    # once there is an earlier release
 make stop
 ```
 
-Production also needs an approved ticket: `make approve-release`, then `make release ENV=prod TICKET=CHG-0001`.
+Merging does not release anything. Production takes a version tag from `main`, plus an approved ticket for that tag:
+
+```sh
+git tag -a v1.0.0 -m "What changed" && git push origin v1.0.0
+make approve-release VERSION=v1.0.0    # a person approves, and gets a ticket number
+make release ENV=prod VERSION=v1.0.0 TICKET=CHG-0001
+```
+
+Pushing the tag also starts the Release workflow on GitHub. It checks the version, waits for an approval, and publishes the release notes.
 
 ---
 This repo is also a hands-on course exercise. See [COURSE.md](COURSE.md).

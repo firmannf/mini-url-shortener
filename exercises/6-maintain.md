@@ -20,7 +20,7 @@ Your feature is live in production, and real visitors arrive. Something is wrong
 ### Fix
 7. On a new branch, ask Claude to reproduce the problem as a test. Run it, and check that it fails for the reason you expect. Commit the test.
 8. Run `make fix-mode-on` and ask for the fix. Before you accept it, ask: does it treat the cause, the symptom or both? Which should it be?
-9. Take it through review, approval, merge and release, as in exercise 5.
+9. Take it through review, approval, merge and release, as in exercise 5. Tag it `v0.2.1`.
 10. Run `make traffic` and `make watch` again.
 
 ### Keep it fixed

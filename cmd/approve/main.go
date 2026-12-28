@@ -1,8 +1,8 @@
 // Command approve is how a person approves protected code and releases.
 //
 //	approve code                      review and approve the protected code at HEAD
-//	approve release -version <sha>    authorize a production release
-//	approve check -version <sha> [-ticket CHG-0001]
+//	approve release -version v1.0.0   authorize a production release
+//	approve check -version <commit or tag> [-ticket CHG-0001]
 //	approve fingerprint
 package main
 
@@ -31,7 +31,7 @@ func run(args []string) error {
 		return errors.New("usage: approve code|release|check|fingerprint")
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	version := flags.String("version", "HEAD", "commit to approve or check")
+	version := flags.String("version", "HEAD", "commit or tag to approve or check")
 	ticket := flags.String("ticket", "", "change ticket, for check")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
@@ -47,9 +47,9 @@ func run(args []string) error {
 	case "code":
 		return approveCode(store, commit)
 	case "release":
-		return approveRelease(store, commit)
+		return approveRelease(store, *version, commit)
 	case "check":
-		return check(store, commit, *ticket)
+		return check(store, *version, commit, *ticket)
 	case "fingerprint":
 		fingerprint, err := store.Fingerprint(commit)
 		fmt.Println(fingerprint)
@@ -59,7 +59,7 @@ func run(args []string) error {
 	}
 }
 
-func check(store approval.Store, commit, ticket string) error {
+func check(store approval.Store, version, commit, ticket string) error {
 	record, err := store.CheckCode(commit)
 	if err != nil {
 		return err
@@ -68,10 +68,10 @@ func check(store approval.Store, commit, ticket string) error {
 	if ticket == "" {
 		return nil
 	}
-	if record, err = store.CheckRelease(commit, ticket); err != nil {
+	if record, err = store.CheckRelease(version, ticket); err != nil {
 		return err
 	}
-	fmt.Printf("%s: release of %s approved by %s\n", ticket, commit[:7], record.Approver)
+	fmt.Printf("%s: release of %s approved by %s\n", ticket, version, record.Approver)
 	return nil
 }
 
@@ -116,7 +116,10 @@ func approveCode(store approval.Store, commit string) error {
 	return nil
 }
 
-func approveRelease(store approval.Store, commit string) error {
+func approveRelease(store approval.Store, tag, commit string) error {
+	if _, err := store.ResolveTag(tag); err != nil {
+		return err
+	}
 	if _, err := store.CheckCode(commit); err != nil {
 		return err
 	}
@@ -124,16 +127,16 @@ func approveRelease(store approval.Store, commit string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Version to release and the commits behind it:\n%s\n", log)
-	approver, note, err := confirm("You are authorizing a production release.", commit[:7])
+	fmt.Printf("%s is commit %s. The commits behind it:\n%s\n", tag, commit[:7], log)
+	approver, note, err := confirm("You are authorizing a production release.", tag)
 	if err != nil {
 		return err
 	}
-	record, err := store.ApproveRelease(commit, approver, note)
+	record, err := store.ApproveRelease(tag, approver, note)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("approved: %s covers version %s only\n", record.Ticket, commit[:7])
+	fmt.Printf("approved: %s covers %s at commit %s only\n", record.Ticket, tag, commit[:7])
 	return nil
 }
 
