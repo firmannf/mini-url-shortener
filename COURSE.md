@@ -30,7 +30,8 @@ Nothing here needs a paid cloud service or an API key.
 | :--- | :--- | :--- |
 | Claude sessions, `make evals`, `make diagnose` | Your Claude login. They use your plan's limits | `make evals-check` makes no model calls. For the diagnosis, write the intent yourself |
 | Evals in GitHub Actions | An `ANTHROPIC_API_KEY` secret, which costs money | Without it, the job says it skipped them. Run `make evals` locally |
-| Branch and tag protection, and the approval buttons | Admin on the GitHub repo. Free for public repos | `make gate` locally |
+| Approving pull requests | A second GitHub account with write access, such as a teammate's | `make approve` and `make gate` locally |
+| Branch and tag protection, and the release approval | Admin on the GitHub repo. Free for public repos | `make gate` locally |
 | Managed Code Review from the course | A Claude organization Owner | `/review-changes` |
 | Managed settings from the course | Admin on your machine | The project hooks in `.claude/settings.json` |
 

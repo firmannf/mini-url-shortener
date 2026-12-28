@@ -1,1 +1,14 @@
-* @firmannf
+# Who must approve a change to protected code. Files not listed need no approval.
+# Keep the paths the same as approvals/protected-paths.txt; make policy checks it.
+/modules/shortener/internal/entity/link.go @firmannf12
+/modules/shortener/internal/http/redirect.go @firmannf12
+/modules/shortener/internal/usecase/redirect.go @firmannf12
+/modules/shortener/internal/urlsafety/ @firmannf12
+/approvals/protected-paths.txt @firmannf12
+/internal/approval/ @firmannf12
+/internal/deploy/ @firmannf12
+/cmd/approve/ @firmannf12
+/.claude/settings.json @firmannf12
+/.claude/hooks/ @firmannf12
+/.github/workflows/ @firmannf12
+/.github/CODEOWNERS @firmannf12
