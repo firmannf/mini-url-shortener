@@ -82,3 +82,4 @@ Pushing the tag also starts the Release workflow on GitHub. It checks the versio
 
 ---
 This repo is also a hands-on course exercise. See [COURSE.md](COURSE.md).
+
