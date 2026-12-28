@@ -1,0 +1,59 @@
+name: Approval gate
+# pull_request_target runs this file from main, so a pull request cannot
+# switch off its own gate. It never checks out or runs the pull request's code.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true   # a new commit needs a new approval
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      protected: ${{ steps.files.outputs.protected }}
+    steps:
+      - uses: actions/checkout@v7   # main, for the list of protected paths
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > changed.txt
+          touched=$(while read -r path; do
+            case "$path" in ''|'#'*) continue ;; esac
+            awk -v p="$path" 'p ~ /\/$/ ? index($0, p) == 1 : $0 == p' changed.txt
+          done < approvals/protected-paths.txt | sort -u)
+          if [ -n "$touched" ]; then
+            echo "protected=true" >> "$GITHUB_OUTPUT"
+            { echo "## A person must review these protected files"; sed 's/^/- /' <<<"$touched"; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "protected=false" >> "$GITHUB_OUTPUT"
+            echo "No protected files changed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  human-review:
+    needs: detect
+    if: needs.detect.outputs.protected == 'true'
+    runs-on: ubuntu-latest
+    environment: protected-code-review   # waits for the reviewer to approve
+    steps:
+      - run: echo "Approved by a person"
+
+  approval-gate:   # the required check
+    needs: [detect, human-review]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          DETECT: ${{ needs.detect.result }}
+          PROTECTED: ${{ needs.detect.outputs.protected }}
+          REVIEW: ${{ needs.human-review.result }}
+        run: |
+          [ "$DETECT" = success ] || { echo "could not check the changed files"; exit 1; }
+          [ "$PROTECTED" = false ] || [ "$REVIEW" = success ] || { echo "protected code was not approved"; exit 1; }
