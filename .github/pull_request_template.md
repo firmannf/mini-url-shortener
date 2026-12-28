@@ -1,3 +1,5 @@
+<!-- Title: type: summary, such as "feat: add expiring links".
+Types: feat, fix, docs, test, refactor, ci, chore. -->
 ## What and why
 Intent, spec and plan: `intent/<name>/`
 

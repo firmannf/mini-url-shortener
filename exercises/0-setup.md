@@ -14,7 +14,7 @@
    ```
 3. Read `intent/click-counts/`: a finished intent, spec and plan for a feature the app already has.
 4. Read `approvals/protected-paths.txt`: the code a person must review.
-5. On GitHub, open the pull request titled **Try the approval gate**. It changes protected code, so it cannot be merged yet.
+5. On GitHub, open the pull request titled **docs: try the approval gate**. It changes protected code, so it cannot be merged yet.
    1. Sign in as the code owner named in `.github/CODEOWNERS`. A separate browser profile saves switching. GitHub never lets you approve your own pull request, so this must be a second person or account.
    2. Open **Files changed** and read the change.
    3. Choose **Review changes**, then **Approve**, and submit.

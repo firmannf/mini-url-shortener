@@ -14,6 +14,7 @@ A learner uses this repo to practise. When they ask for a change, make it in ful
 - Wrap errors with context: `fmt.Errorf("find link: %w", err)`.
 - Tests are table-driven where it helps, with small hand-written fakes.
 - Never edit an existing migration. Add the next number, and only add to the schema, so the previous version still runs after a rollback.
+- Commit messages and pull request titles follow Conventional Commits: `type: summary`, such as `feat: add expiring links`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `chore`. Use lower case, the imperative, and no full stop.
 
 ## Architecture
 - One module, `modules/shortener`. Only `shortener.go` is public.
