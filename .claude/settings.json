@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make build)",
+      "Bash(make test)",
+      "Bash(make lint)",
+      "Bash(make policy)",
+      "Bash(make evals-check)",
+      "Bash(git status *)",
+      "Bash(git diff *)"
+    ],
+    "deny": ["Read(.env)", "Bash(git push --force *)", "Bash(git push -f *)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/protected-code.sh", "args": [], "onFailure": "block" },
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-tests.sh", "args": [], "onFailure": "block" }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/people-only.sh", "args": [], "onFailure": "block" }
+        ]
+      },
+      {
+        "matcher": "^mcp__deploy-.*__release$",
+        "hooks": [
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.sh", "args": [], "onFailure": "block" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/after-edit.sh", "args": [] }
+        ]
+      }
+    ]
+  }
+}

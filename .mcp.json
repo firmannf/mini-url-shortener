@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "deploy-dev": { "command": "go", "args": ["run", "./cmd/deploymcp", "-env", "dev", "serve"], "timeout": 600000 },
+    "deploy-staging": { "command": "go", "args": ["run", "./cmd/deploymcp", "-env", "staging", "serve"], "timeout": 600000 },
+    "deploy-prod": { "command": "go", "args": ["run", "./cmd/deploymcp", "-env", "prod", "serve"], "timeout": 600000 }
+  }
+}
