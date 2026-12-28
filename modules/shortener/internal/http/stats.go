@@ -10,10 +10,11 @@ import (
 )
 
 type statsResponse struct {
-	Code      string    `json:"code"`
-	URL       string    `json:"url"`
-	Clicks    int64     `json:"clicks"`
-	CreatedAt time.Time `json:"created_at"`
+	Code      string     `json:"code"`
+	URL       string     `json:"url"`
+	Clicks    int64      `json:"clicks"`
+	CreatedAt time.Time  `json:"created_at"`
+	ExpiresAt *time.Time `json:"expires_at"`
 }
 
 // StatsHandler serves GET /links/{code}.
@@ -40,6 +41,6 @@ func (h StatsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, statsResponse{
-		Code: link.Code, URL: link.URL, Clicks: clicks, CreatedAt: link.CreatedAt,
+		Code: link.Code, URL: link.URL, Clicks: clicks, CreatedAt: link.CreatedAt, ExpiresAt: link.ExpiresAt,
 	})
 }

@@ -14,6 +14,8 @@ import (
 var (
 	// ErrUnsafeURL means the URL failed the safety check.
 	ErrUnsafeURL = errors.New("unsafe url")
+	// ErrInvalidExpiry means the expiry is not in the future.
+	ErrInvalidExpiry = errors.New("expiry is not in the future")
 	// ErrCodeTaken means another link already uses the code.
 	ErrCodeTaken = errors.New("code taken")
 )
@@ -42,14 +44,21 @@ func NewCreate(links LinkCreator, checkURL func(string) (string, error)) Create 
 	return Create{links: links, checkURL: checkURL, newCode: randomCode, now: time.Now}
 }
 
-// Execute stores rawURL under a new code.
-func (c Create) Execute(ctx context.Context, rawURL string) (entity.Link, error) {
+// Execute stores rawURL under a new code. A nil expiresAt means never.
+func (c Create) Execute(ctx context.Context, rawURL string, expiresAt *time.Time) (entity.Link, error) {
 	target, err := c.checkURL(rawURL)
 	if err != nil {
 		return entity.Link{}, fmt.Errorf("%w: %w", ErrUnsafeURL, err)
 	}
 
 	link := entity.Link{URL: target, CreatedAt: c.now().UTC()}
+	if expiresAt != nil {
+		at := expiresAt.UTC().Truncate(time.Millisecond) // what the database keeps
+		link.ExpiresAt = &at
+		if link.Expired(link.CreatedAt) {
+			return entity.Link{}, ErrInvalidExpiry
+		}
+	}
 	for range codeAttempts {
 		link.Code = c.newCode()
 		err := c.links.Create(ctx, link)

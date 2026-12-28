@@ -14,14 +14,16 @@ import (
 const maxBodyBytes = 8 << 10
 
 type createRequest struct {
-	URL string `json:"url"`
+	URL       string     `json:"url"`
+	ExpiresAt *time.Time `json:"expires_at"`
 }
 
 type createResponse struct {
-	Code      string    `json:"code"`
-	ShortURL  string    `json:"short_url"`
-	URL       string    `json:"url"`
-	CreatedAt time.Time `json:"created_at"`
+	Code      string     `json:"code"`
+	ShortURL  string     `json:"short_url"`
+	URL       string     `json:"url"`
+	CreatedAt time.Time  `json:"created_at"`
+	ExpiresAt *time.Time `json:"expires_at"`
 }
 
 // CreateHandler serves POST /links.
@@ -43,10 +45,13 @@ func (h CreateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	link, err := h.create.Execute(r.Context(), request.URL)
+	link, err := h.create.Execute(r.Context(), request.URL, request.ExpiresAt)
 	switch {
 	case errors.Is(err, usecase.ErrUnsafeURL):
 		writeError(w, http.StatusUnprocessableEntity, "url_not_allowed")
+		return
+	case errors.Is(err, usecase.ErrInvalidExpiry):
+		writeError(w, http.StatusUnprocessableEntity, "invalid_expiry")
 		return
 	case err != nil:
 		h.logger.ErrorContext(r.Context(), "create link failed", "error", err)
@@ -59,6 +64,7 @@ func (h CreateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ShortURL:  h.baseURL + "/" + link.Code,
 		URL:       link.URL,
 		CreatedAt: link.CreatedAt,
+		ExpiresAt: link.ExpiresAt,
 	})
 }
 

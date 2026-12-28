@@ -26,8 +26,8 @@ curl -s localhost:8080/links/godocs1   # its clicks
 ## API
 | Request | Answer |
 | :--- | :--- |
-| `POST /links` with `{"url":"https://..."}` | 201 with the short code |
-| `GET /{code}` | 302 to the URL, and one click counted |
+| `POST /links` with `{"url":"https://...","expires_at":"2027-01-31T12:00:00Z"}` | 201 with the short code. `expires_at` is optional |
+| `GET /{code}` | 302 to the URL, and one click counted. 410 once the link has expired |
 | `GET /links/{code}` | The link and its clicks |
 
 Only public http and https URLs are accepted. The check reads the URL text and does not look up DNS.

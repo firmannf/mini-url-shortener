@@ -29,6 +29,9 @@ func (h RedirectHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, usecase.ErrLinkNotFound):
 		writeError(w, http.StatusNotFound, "link_not_found")
 		return
+	case errors.Is(err, usecase.ErrLinkExpired):
+		writeError(w, http.StatusGone, "link_expired")
+		return
 	case err != nil:
 		h.logger.ErrorContext(r.Context(), "redirect failed", "code", code, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal_error")

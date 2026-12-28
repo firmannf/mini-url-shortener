@@ -10,5 +10,5 @@ Owner: API team.
 2. **Unknown request fields** are rejected.
 3. **Times** cross the API as RFC 3339 in UTC, and are stored as Unix milliseconds.
 4. **Optional response fields** are present with `null`, not left out.
-5. **Unavailable links** return 404 `link_not_found`. Do not reveal whether a code was ever used.
+5. **Unknown links** return 404 `link_not_found`. **Expired links** return 410 `link_expired`. No other response reveals whether a code was ever used.
 6. Every new behavior has a route test in `modules/shortener/shortener_test.go`.

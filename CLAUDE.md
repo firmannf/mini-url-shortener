@@ -4,10 +4,13 @@ A learner uses this repo to practise. When they ask for a change, make it in ful
 
 ## Commands
 - Setup: `make setup`, then `make run` (localhost:8080)
-- Test: `make test`
-- Lint: `make lint`
-- Policy: `make policy`
-- Everything CI runs: `make ci`
+- Build: `make build` (ends with "Build succeeded")
+- Test: `make test` (every package "ok"; never skip or delete a failing test)
+- Lint: `make lint` ("Lint clean")
+- Policy: `make policy` ("Policy checks passed")
+- Everything CI runs: `make ci` ("CI passed")
+
+Run build, test, lint and policy before you report a task complete, and show the output. If a test fails, fix the code, not the test.
 
 ## Conventions
 - Go standard library first. Do not add dependencies.
@@ -20,6 +23,7 @@ A learner uses this repo to practise. When they ask for a change, make it in ful
 - One module, `modules/shortener`. Only `shortener.go` is public.
 - Layers: `http` -> `usecase` -> `entity`. `repository` implements interfaces defined in `usecase`.
 - `internal/` holds shared code with no business rules.
+- `Link.Expired(now)` is the only place that decides whether a link has expired. Never compare `ExpiresAt` anywhere else.
 - `intent/` holds the intent.md, spec.md and plan.md for each change.
 - `approvals/protected-paths.txt` lists code that needs a human review.
 

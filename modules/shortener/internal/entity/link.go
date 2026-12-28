@@ -8,4 +8,11 @@ type Link struct {
 	Code      string
 	URL       string
 	CreatedAt time.Time
+	ExpiresAt *time.Time // nil means never
+}
+
+// Expired reports whether the link has reached its expiry. A link is already
+// expired at the exact moment in ExpiresAt.
+func (l Link) Expired(now time.Time) bool {
+	return l.ExpiresAt != nil && !now.Before(*l.ExpiresAt)
 }

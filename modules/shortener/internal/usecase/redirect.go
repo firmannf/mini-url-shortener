@@ -9,8 +9,12 @@ import (
 	"github.com/firmannf/mini-url-shortener/modules/shortener/internal/entity"
 )
 
-// ErrLinkNotFound means no link has the code.
-var ErrLinkNotFound = errors.New("link not found")
+var (
+	// ErrLinkNotFound means no link has the code.
+	ErrLinkNotFound = errors.New("link not found")
+	// ErrLinkExpired means the link has reached its expiry.
+	ErrLinkExpired = errors.New("link expired")
+)
 
 // LinkFinder looks links up. It returns ErrLinkNotFound for an unknown code.
 type LinkFinder interface {
@@ -34,13 +38,18 @@ func NewRedirect(links LinkFinder, clicks ClickRecorder) Redirect {
 	return Redirect{links: links, clicks: clicks, now: time.Now}
 }
 
-// Execute returns the URL for code and counts the click.
+// Execute returns the URL for code and counts the click. It returns
+// ErrLinkExpired, and counts nothing, once the link has expired.
 func (r Redirect) Execute(ctx context.Context, code, referrer string) (string, error) {
 	link, err := r.links.FindByCode(ctx, code)
 	if err != nil {
 		return "", fmt.Errorf("find link: %w", err)
 	}
-	if err := r.clicks.Record(ctx, link.Code, referrer, r.now().UTC()); err != nil {
+	now := r.now().UTC()
+	if link.Expired(now) {
+		return "", ErrLinkExpired
+	}
+	if err := r.clicks.Record(ctx, link.Code, referrer, now); err != nil {
 		return "", fmt.Errorf("record click: %w", err)
 	}
 	return link.URL, nil
