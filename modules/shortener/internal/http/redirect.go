@@ -8,7 +8,7 @@ import (
 	"github.com/firmannf/mini-url-shortener/modules/shortener/internal/usecase"
 )
 
-// RedirectHandler serves GET /{code}.
+// RedirectHandler serves GET /{code}. This comment only exists to try the gate.
 type RedirectHandler struct {
 	redirect usecase.Redirect
 	logger   *slog.Logger
