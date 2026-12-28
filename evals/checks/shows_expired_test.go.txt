@@ -1,0 +1,33 @@
+package shortener
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+	"time"
+)
+
+func TestEvalShowsExpired(t *testing.T) {
+	server, db := newTestServer(t)
+	code := createLink(t, server, `{"url":"https://example.com"}`)
+	expired := func() any {
+		var stats map[string]any
+		if err := json.Unmarshal(send(t, server, http.MethodGet, "/links/"+code, "").Body.Bytes(), &stats); err != nil {
+			t.Fatal(err)
+		}
+		return stats["expired"]
+	}
+	if got := expired(); got != false {
+		t.Fatalf("no expiry: expired = %v, want false", got)
+	}
+	if _, err := db.Exec(`UPDATE links SET expires_at = ?`, time.Now().Add(-time.Hour).UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	if got := expired(); got != true {
+		t.Fatalf("after expiry: expired = %v, want true", got)
+	}
+	response := send(t, server, http.MethodGet, "/"+code, "")
+	if response.Code != http.StatusGone || response.Header().Get("Location") != "" {
+		t.Fatalf("expired link: status = %d, Location = %q", response.Code, response.Header().Get("Location"))
+	}
+}

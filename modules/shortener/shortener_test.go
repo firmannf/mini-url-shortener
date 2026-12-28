@@ -24,6 +24,10 @@ func newTestServer(t *testing.T) (*http.ServeMux, *sql.DB) {
 		t.Fatal(err)
 	}
 
+	return testMux(db), db
+}
+
+func testMux(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
 	RegisterRoutes(mux, Dependencies{
 		DB:           db,
@@ -31,7 +35,7 @@ func newTestServer(t *testing.T) (*http.ServeMux, *sql.DB) {
 		BaseURL:      "http://short.test",
 		WrapRedirect: func(next http.Handler) http.Handler { return next },
 	})
-	return mux, db
+	return mux
 }
 
 func send(t *testing.T, handler http.Handler, method, path, body string) *httptest.ResponseRecorder {

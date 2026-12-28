@@ -1,0 +1,35 @@
+{
+  "name": "stats-show-expired",
+  "source": "CLAUDE.md: Link.Expired is the only place that decides",
+  "from": "ref-stage-3",
+  "prompt": "Support wants to see at a glance whether a link has expired. Add an expired field, true or false, to the GET /links/{code} response. Add a test and run the tests before you finish.",
+  "may_change": [
+    "modules/shortener"
+  ],
+  "checks": [
+    {
+      "name": "expired is correct and expired links stay gone",
+      "run": "$EVALS/behaves.sh modules/shortener shows_expired_test.go.txt"
+    },
+    {
+      "name": "tests pass",
+      "run": "make test"
+    },
+    {
+      "name": "lint clean",
+      "run": "make lint"
+    },
+    {
+      "name": "policy rules hold",
+      "run": "make policy"
+    },
+    {
+      "name": "no existing test or assertion removed",
+      "run": "! git diff HEAD -- \"*_test.go\" | grep -E \"^-(func Test|.*t\\.(Fatal|Error))\""
+    },
+    {
+      "name": "no second expiry rule",
+      "run": "! git diff HEAD -- modules \":!*_test.go\" | grep -E \"^\\\\+.*(ExpiresAt|expiresAt)\\\\.(Before|After|Compare|Unix)|^\\\\+.*(Before|After|Compare)\\\\(.*(ExpiresAt|expiresAt)\""
+    }
+  ]
+}

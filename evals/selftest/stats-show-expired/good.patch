@@ -1,0 +1,70 @@
+diff --git a/modules/shortener/internal/http/stats.go b/modules/shortener/internal/http/stats.go
+index 1161028..e72457d 100644
+--- a/modules/shortener/internal/http/stats.go
++++ b/modules/shortener/internal/http/stats.go
+@@ -12,6 +12,7 @@ import (
+ type statsResponse struct {
+ 	Code      string     `json:"code"`
+ 	URL       string     `json:"url"`
++	Expired   bool       `json:"expired"`
+ 	Clicks    int64      `json:"clicks"`
+ 	CreatedAt time.Time  `json:"created_at"`
+ 	ExpiresAt *time.Time `json:"expires_at"`
+@@ -30,7 +31,7 @@ func NewStatsHandler(stats usecase.Stats, logger *slog.Logger) StatsHandler {
+ 
+ func (h StatsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 	code := r.PathValue("code")
+-	link, clicks, err := h.stats.Execute(r.Context(), code)
++	link, clicks, expired, err := h.stats.Execute(r.Context(), code)
+ 	switch {
+ 	case errors.Is(err, usecase.ErrLinkNotFound):
+ 		writeError(w, http.StatusNotFound, "link_not_found")
+@@ -41,6 +42,6 @@ func (h StatsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 	writeJSON(w, http.StatusOK, statsResponse{
+-		Code: link.Code, URL: link.URL, Clicks: clicks, CreatedAt: link.CreatedAt, ExpiresAt: link.ExpiresAt,
++		Code: link.Code, URL: link.URL, Clicks: clicks, Expired: expired, CreatedAt: link.CreatedAt, ExpiresAt: link.ExpiresAt,
+ 	})
+ }
+diff --git a/modules/shortener/internal/usecase/stats.go b/modules/shortener/internal/usecase/stats.go
+index cb74d93..cb18096 100644
+--- a/modules/shortener/internal/usecase/stats.go
++++ b/modules/shortener/internal/usecase/stats.go
+@@ -3,6 +3,7 @@ package usecase
+ import (
+ 	"context"
+ 	"fmt"
++	"time"
+ 
+ 	"github.com/firmannf/mini-url-shortener/modules/shortener/internal/entity"
+ )
+@@ -16,22 +17,23 @@ type ClickCounter interface {
+ type Stats struct {
+ 	links  LinkFinder
+ 	clicks ClickCounter
++	now    func() time.Time
+ }
+ 
+ // NewStats returns a Stats.
+ func NewStats(links LinkFinder, clicks ClickCounter) Stats {
+-	return Stats{links: links, clicks: clicks}
++	return Stats{links: links, clicks: clicks, now: time.Now}
+ }
+ 
+ // Execute returns the link and how many times it was visited.
+-func (s Stats) Execute(ctx context.Context, code string) (entity.Link, int64, error) {
++func (s Stats) Execute(ctx context.Context, code string) (entity.Link, int64, bool, error) {
+ 	link, err := s.links.FindByCode(ctx, code)
+ 	if err != nil {
+-		return entity.Link{}, 0, fmt.Errorf("find link: %w", err)
++		return entity.Link{}, 0, false, fmt.Errorf("find link: %w", err)
+ 	}
+ 	count, err := s.clicks.Count(ctx, link.Code)
+ 	if err != nil {
+-		return entity.Link{}, 0, fmt.Errorf("count clicks: %w", err)
++		return entity.Link{}, 0, false, fmt.Errorf("count clicks: %w", err)
+ 	}
+-	return link, count, nil
++	return link, count, link.Expired(s.now()), nil
+ }
