@@ -4,7 +4,7 @@
 **Lesson:** [1. What changes and where to start](https://academy.claude.com/courses/ai-native-sdlc-playbook/introduction)
 
 ## Steps
-1. Follow **Setup** in the [README](../README.md).
+1. Follow **Before you start** in [COURSE.md](../COURSE.md).
 2. Start the app with `make run`. In a second terminal:
    ```sh
    curl -i -X POST localhost:8080/links -d '{"url":"https://go.dev/blog/"}'

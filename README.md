@@ -1,38 +1,29 @@
 # Mini URL shortener
 
-A small Go API for practising the AI-native SDLC, based on the course [The AI-native SDLC playbook](https://academy.claude.com/courses/ai-native-sdlc-playbook). You take one feature, **expiring links**, through Plan, Design, Build, Test, Deploy and Maintain.
+A small HTTP API in Go. It turns a long URL into a short code, redirects visitors, and counts clicks. Data is stored in SQLite.
 
-## Setup
-You need Go 1.27 or later, Git and `jq` (`brew install jq`), on macOS or Linux. For the full experience, also [Claude Code](https://code.claude.com/docs/en/setup) signed in to your account, and the [GitHub CLI](https://cli.github.com).
+## Requirements
+- Go 1.27 or later
+- Git and `jq` (`brew install jq`)
+- macOS or Linux
 
+## Getting started
 ```sh
 git clone https://github.com/firmannf/mini-url-shortener.git
 cd mini-url-shortener
 make setup      # checks tools, creates the database, loads sample links
-make ci         # everything CI runs; the first run is slower
 make run        # http://localhost:8080
 ```
 
-In another terminal: `curl -i localhost:8080/godocs1` should answer `302 Found`.
+In another terminal:
 
-Always start `claude` in the repo root. In a subfolder, the project's hooks may not load.
+```sh
+curl -i -X POST localhost:8080/links -d '{"url":"https://go.dev/blog/"}'
+curl -i localhost:8080/godocs1         # 302 to go.dev
+curl -s localhost:8080/links/godocs1   # its clicks
+```
 
-This repo is public. To keep your email out of commits, use the no-reply address from your [GitHub email settings](https://github.com/settings/emails): `git config user.email <address>`.
-
-## Order to follow
-| Exercise | Stage | You finish with |
-| :--- | :--- | :--- |
-| [0. Setup](exercises/0-setup.md) | | A running app and a tour |
-| [1. Plan](exercises/1-plan.md) | Plan | `intent.md` |
-| [2. Design](exercises/2-design.md) | Design | `spec.md` |
-| [3. Build](exercises/3-build.md) | Build | `plan.md` and the feature |
-| [4. Test](exercises/4-test.md) | Test | Tests and an eval you trust |
-| [5. Deploy](exercises/5-deploy.md) | Deploy | An approved production release |
-| [6. Maintain](exercises/6-maintain.md) | Maintain | A production problem found and fixed |
-
-**Spoilers:** the `reference` branch has the solution, one commit per stage, and explains the production problem. Open it only after you finish, or compare one stage at a time with `git show`.
-
-## The API
+## API
 | Request | Answer |
 | :--- | :--- |
 | `POST /links` with `{"url":"https://..."}` | 201 with the short code |
@@ -41,33 +32,45 @@ This repo is public. To keep your email out of commits, use the no-reply address
 
 Only public http and https URLs are accepted. The check reads the URL text and does not look up DNS.
 
-## Layout
-| Path | What it is |
+Errors look like `{"error":"link_not_found"}`.
+
+## Configuration
+Settings come from the environment, or from a `.env` file when you use `make`. See [.env.sample](.env.sample) for the names and defaults.
+
+## Development
+| Command | What it does |
 | :--- | :--- |
-| `modules/shortener/` | The app's one module: `http`, `usecase`, `entity`, `repository`, `urlsafety` |
-| `internal/`, `cmd/` | Shared code, the API server and the practice tools |
-| `intent/` | `intent.md`, `spec.md` and `plan.md` for each change |
-| `CLAUDE.md`, `.claude/` | Instructions, skills, hooks and a subagent for Claude |
-| `REVIEW.md` | What a review looks for |
-| `evals/` | [Tests of Claude's instructions](evals/README.md) |
-| `approvals/` | [Human approvals](approvals/README.md) |
-| `ops/` | [Simulated production](ops/README.md) |
+| `make test` | Tests, with the race detector |
+| `make lint` | Formatting, `go vet` and `staticcheck` |
+| `make policy` | Layer and redirect rules |
+| `make ci` | Everything a pull request must pass. The first run is slower |
 
 Run `make` to list every command.
 
-## Keys, plans and admin access
-Nothing here needs a paid cloud service or an API key.
+Changes reach `main` through a pull request. Redirect and URL safety code also needs a [human approval](approvals/README.md).
 
-| Step | Needs | Free option |
-| :--- | :--- | :--- |
-| Claude sessions, `make evals`, `make diagnose` | Your Claude login. They use your plan's limits | `make evals-check` makes no model calls. For the diagnosis, write the intent yourself |
-| Evals in GitHub Actions | An `ANTHROPIC_API_KEY` secret, which costs money | Without it, the job says it skipped them. Run `make evals` locally |
-| Branch protection and the approval button | Admin on the GitHub repo. Free for public repos | `make gate` locally |
-| Managed Code Review from the course | A Claude organization Owner | `/review-changes` |
-| Managed settings from the course | Admin on your machine | The project hooks in `.claude/settings.json` |
+## Project layout
+| Path | What it is |
+| :--- | :--- |
+| `cmd/` | The API server, database commands and release tools |
+| `internal/` | Shared code with no business rules |
+| `modules/shortener/` | The shortener module: `http`, `usecase`, `entity`, `repository`, `urlsafety` |
+| `intent/` | The intent, spec and plan behind each change |
+| `ops/` | [Traffic, metrics and alert rules](ops/README.md) |
+| `evals/` | [Tests of Claude's instructions](evals/README.md) |
+| `CLAUDE.md`, `.claude/`, `REVIEW.md` | Instructions for working with Claude Code |
 
-## Different from the course
-- Six evals, not 20 to 50, to limit usage. They run on Claude Haiku.
-- Approvals and hooks run under your own account, so they are practice controls. See the [limits](approvals/README.md).
-- The metrics detection script is in Go, not Python.
-- Claude Design and Claude Tag are left out: there is no interface, and Claude Tag needs Slack.
+## Releases
+Dev, staging and production are simulated as local processes on ports 8081, 8082 and 8083.
+
+```sh
+make release ENV=dev
+make status ENV=dev
+make rollback ENV=dev    # once there is an earlier release
+make stop
+```
+
+Production also needs an approved ticket: `make approve-release`, then `make release ENV=prod TICKET=CHG-0001`.
+
+---
+This repo is also a hands-on course exercise. See [COURSE.md](COURSE.md).

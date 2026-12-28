@@ -1,8 +1,9 @@
 name: Approval gate
-# pull_request_target runs this file from main, so a pull request cannot
-# switch off its own gate. It never checks out or runs the pull request's code.
+# A pull request runs its own copy of this file, so it could weaken its own
+# gate. That is why .github/workflows/ is protected: read such a change closely.
+# GitHub blocks the stricter pull_request_target trigger on public repos.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
@@ -16,7 +17,9 @@ jobs:
     outputs:
       protected: ${{ steps.files.outputs.protected }}
     steps:
-      - uses: actions/checkout@v7   # main, for the list of protected paths
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}   # use main's list, not the pull request's
       - id: files
         env:
           GH_TOKEN: ${{ github.token }}

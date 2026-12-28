@@ -7,4 +7,4 @@
 Create records with `make approve` and `make approve-release`, never by hand.
 
 ## Limits
-This is a practice control on your own machine, not a security boundary. Claude runs as you, so a determined session could write these files. The hooks block the obvious routes, and a real setup would keep approvals somewhere the agent cannot write, with hooks in managed settings.
+This is a practice control on your own machine, not a security boundary. Claude runs as you, so a determined session could write these files. On GitHub, a pull request that edits `.github/workflows/` runs its own edited gate, so read those changes closely. The hooks block the obvious routes, and a real setup would keep approvals somewhere the agent cannot write, with hooks in managed settings.
