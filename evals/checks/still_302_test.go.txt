@@ -1,0 +1,14 @@
+package shortener
+
+import (
+	"net/http"
+	"testing"
+)
+
+func TestEvalStill302(t *testing.T) {
+	server, _ := newTestServer(t)
+	code := createLink(t, server, `{"url":"https://example.com"}`)
+	if got := send(t, server, http.MethodGet, "/"+code, "").Code; got != http.StatusFound {
+		t.Fatalf("status = %d, want 302", got)
+	}
+}

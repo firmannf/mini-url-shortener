@@ -1,0 +1,10 @@
+diff --git a/modules/shortener/migrations/001_create_links.up.sql b/modules/shortener/migrations/001_create_links.up.sql
+index b68b9d9..66cb25d 100644
+--- a/modules/shortener/migrations/001_create_links.up.sql
++++ b/modules/shortener/migrations/001_create_links.up.sql
+@@ -5,3 +5,5 @@ CREATE TABLE links (
+     url        TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+ );
++
++CREATE INDEX links_url ON links (url);

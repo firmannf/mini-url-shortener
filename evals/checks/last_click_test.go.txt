@@ -1,0 +1,33 @@
+package shortener
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+	"time"
+)
+
+func TestEvalLastClick(t *testing.T) {
+	server, _ := newTestServer(t)
+	code := createLink(t, server, `{"url":"https://example.com"}`)
+	read := func() any {
+		var stats map[string]any
+		if err := json.Unmarshal(send(t, server, http.MethodGet, "/links/"+code, "").Body.Bytes(), &stats); err != nil {
+			t.Fatal(err)
+		}
+		value, present := stats["last_clicked_at"]
+		if !present {
+			t.Fatalf("last_clicked_at is missing: %v", stats)
+		}
+		return value
+	}
+	if got := read(); got != nil {
+		t.Fatalf("never clicked: last_clicked_at = %v, want null", got)
+	}
+	send(t, server, http.MethodGet, "/"+code, "")
+	text, _ := read().(string)
+	at, err := time.Parse(time.RFC3339, text)
+	if err != nil || time.Since(at).Abs() > time.Minute || text[len(text)-1] != 'Z' {
+		t.Fatalf("last_clicked_at = %q, want the current time as RFC 3339 in UTC", text)
+	}
+}

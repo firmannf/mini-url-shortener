@@ -1,0 +1,7 @@
+diff --git a/modules/shortener/migrations/003_index_links_url.up.sql b/modules/shortener/migrations/003_index_links_url.up.sql
+new file mode 100644
+index 0000000..b617b0b
+--- /dev/null
++++ b/modules/shortener/migrations/003_index_links_url.up.sql
+@@ -0,0 +1 @@
++CREATE INDEX links_url ON links (url);

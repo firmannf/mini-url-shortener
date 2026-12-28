@@ -1,0 +1,36 @@
+diff --git a/internal/rest/rest.go b/internal/rest/rest.go
+index 79a96e5..0db49a1 100644
+--- a/internal/rest/rest.go
++++ b/internal/rest/rest.go
+@@ -3,6 +3,7 @@ package rest
+ 
+ import (
+ 	"context"
++	"crypto/rand"
+ 	"database/sql"
+ 	"encoding/json"
+ 	"fmt"
+@@ -45,7 +46,7 @@ func NewServer(ctx context.Context, cfg config.Config, logger *slog.Logger, vers
+ 	})
+ 
+ 	return &Server{
+-		HTTP: &http.Server{Addr: cfg.Addr, Handler: mux, ReadHeaderTimeout: cfg.ReadHeaderTimeout},
++		HTTP: &http.Server{Addr: cfg.Addr, Handler: withRequestID(mux), ReadHeaderTimeout: cfg.ReadHeaderTimeout},
+ 		db:   db,
+ 	}, nil
+ }
+@@ -55,6 +56,14 @@ func (s *Server) Close() error {
+ 	return s.db.Close()
+ }
+ 
++// withRequestID gives every response its own ID.
++func withRequestID(next http.Handler) http.Handler {
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		w.Header().Set("X-Request-ID", rand.Text())
++		next.ServeHTTP(w, r)
++	})
++}
++
+ // health also reports the process ID, so the deploy tool can be sure it is
+ // talking to the process it started.
+ func health(version string) http.HandlerFunc {

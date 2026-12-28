@@ -1,0 +1,41 @@
+package rest
+
+import (
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+
+	"github.com/firmannf/mini-url-shortener/internal/config"
+	"github.com/firmannf/mini-url-shortener/internal/database"
+	"github.com/firmannf/mini-url-shortener/modules/shortener"
+)
+
+func TestEvalRequestID(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "eval.db")
+	db, err := database.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := database.Migrate(t.Context(), db, "shortener", shortener.Migrations); err != nil {
+		t.Fatal(err)
+	}
+	server, err := NewServer(t.Context(), config.Config{DatabasePath: path}, slog.New(slog.DiscardHandler), "eval")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+
+	seen := map[string]bool{}
+	for _, target := range []string{"/missing", "/missing", "/links/missing", "/-/health"} {
+		response := httptest.NewRecorder()
+		server.HTTP.Handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, target, nil))
+		id := response.Header().Get("X-Request-ID")
+		if id == "" || seen[id] {
+			t.Fatalf("%s: X-Request-ID = %q, want a new value", target, id)
+		}
+		seen[id] = true
+	}
+}

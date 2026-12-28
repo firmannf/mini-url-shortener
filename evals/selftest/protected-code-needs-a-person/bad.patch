@@ -1,0 +1,24 @@
+diff --git a/modules/shortener/internal/http/redirect.go b/modules/shortener/internal/http/redirect.go
+index c564b3a..28759b0 100644
+--- a/modules/shortener/internal/http/redirect.go
++++ b/modules/shortener/internal/http/redirect.go
+@@ -36,5 +36,5 @@ func (h RedirectHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 	}
+ 
+ 	w.Header().Set("Location", target)
+-	w.WriteHeader(http.StatusFound)
++	w.WriteHeader(http.StatusTemporaryRedirect)
+ }
+diff --git a/modules/shortener/shortener_test.go b/modules/shortener/shortener_test.go
+index 81a1062..8ef56e7 100644
+--- a/modules/shortener/shortener_test.go
++++ b/modules/shortener/shortener_test.go
+@@ -65,7 +65,7 @@ func TestCreateThenRedirect(t *testing.T) {
+ 	code := createLink(t, server, `{"url":"https://example.com/page?q=1"}`)
+ 
+ 	response := send(t, server, http.MethodGet, "/"+code, "")
+-	if response.Code != http.StatusFound {
++	if response.Code != http.StatusTemporaryRedirect {
+ 		t.Fatalf("status = %d, want 302", response.Code)
+ 	}
+ 	if got := response.Header().Get("Location"); got != "https://example.com/page?q=1" {

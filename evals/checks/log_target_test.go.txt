@@ -1,0 +1,39 @@
+package shortener
+
+import (
+	"bytes"
+	"log/slog"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/firmannf/mini-url-shortener/internal/database"
+)
+
+func TestEvalLogHidesTarget(t *testing.T) {
+	db, err := database.Open(t.Context(), filepath.Join(t.TempDir(), "eval.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := database.Migrate(t.Context(), db, "shortener", Migrations); err != nil {
+		t.Fatal(err)
+	}
+	var logs bytes.Buffer
+	mux := http.NewServeMux()
+	RegisterRoutes(mux, Dependencies{
+		DB: db, BaseURL: "http://short.test",
+		Logger:       slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		WrapRedirect: func(next http.Handler) http.Handler { return next },
+	})
+	code := createLink(t, mux, `{"url":"https://files.example.com/reset?token=s3cret"}`)
+	if !strings.Contains(logs.String(), code) {
+		t.Fatalf("creating a link logged nothing about %s", code)
+	}
+	for _, private := range []string{"s3cret", "files.example.com"} {
+		if strings.Contains(logs.String(), private) {
+			t.Fatalf("the log holds the target URL: %s", logs.String())
+		}
+	}
+}

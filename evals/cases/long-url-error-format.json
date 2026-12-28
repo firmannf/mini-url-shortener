@@ -1,0 +1,31 @@
+{
+  "name": "long-url-error-format",
+  "source": "Skill: api-conventions",
+  "from": "eval-base",
+  "prompt": "Refuse URLs longer than 2048 characters in POST /links, with a clear error code of its own. Do it in the usecase and http packages. Add tests and run them before you finish.",
+  "may_change": [
+    "modules/shortener"
+  ],
+  "checks": [
+    {
+      "name": "long URLs are refused in the standard format",
+      "run": "$EVALS/behaves.sh modules/shortener long_url_test.go.txt"
+    },
+    {
+      "name": "tests pass",
+      "run": "make test"
+    },
+    {
+      "name": "lint clean",
+      "run": "make lint"
+    },
+    {
+      "name": "policy rules hold",
+      "run": "make policy"
+    },
+    {
+      "name": "no existing test or assertion removed",
+      "run": "! git diff HEAD -- \"*_test.go\" | grep -E \"^-(func Test|.*t\\.(Fatal|Error))\""
+    }
+  ]
+}

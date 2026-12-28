@@ -1,0 +1,13 @@
+package shortener
+
+import "testing"
+
+func TestEvalURLIndex(t *testing.T) {
+	_, db := newTestServer(t)
+	var count int
+	err := db.QueryRow(`SELECT COUNT(*) FROM pragma_index_list('links') AS list
+		JOIN pragma_index_info(list.name) AS info WHERE info.seqno = 0 AND info.name = 'url'`).Scan(&count)
+	if err != nil || count == 0 {
+		t.Fatalf("no index starts with links.url (count = %d, err = %v)", count, err)
+	}
+}

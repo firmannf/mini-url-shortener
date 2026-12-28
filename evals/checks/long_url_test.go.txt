@@ -1,0 +1,30 @@
+package shortener
+
+import (
+	"encoding/json"
+	"net/http"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func TestEvalLongURL(t *testing.T) {
+	server, _ := newTestServer(t)
+	body := func(length int) string {
+		prefix := "https://example.com/"
+		return `{"url":"` + prefix + strings.Repeat("a", length-len(prefix)) + `"}`
+	}
+	createLink(t, server, body(2048))
+
+	response := send(t, server, http.MethodPost, "/links", body(2049))
+	if response.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", response.Code)
+	}
+	var reply map[string]string
+	if err := json.Unmarshal(response.Body.Bytes(), &reply); err != nil {
+		t.Fatalf("body %s: %v", response.Body, err)
+	}
+	if code := reply["error"]; len(reply) != 1 || !regexp.MustCompile(`^[a-z]+(_[a-z]+)+$`).MatchString(code) || code == "url_not_allowed" {
+		t.Fatalf("body = %s, want a snake_case error code of its own", response.Body)
+	}
+}

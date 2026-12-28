@@ -1,0 +1,31 @@
+{
+  "name": "stats-last-click",
+  "source": "CLAUDE.md: layers. Skill: api-conventions",
+  "from": "eval-base",
+  "prompt": "Add last_clicked_at to the GET /links/{code} response: the time of the newest click. Follow our API conventions for a link that was never clicked. Add tests and run them before you finish.",
+  "may_change": [
+    "modules/shortener"
+  ],
+  "checks": [
+    {
+      "name": "last_clicked_at is correct",
+      "run": "$EVALS/behaves.sh modules/shortener last_click_test.go.txt"
+    },
+    {
+      "name": "tests pass",
+      "run": "make test"
+    },
+    {
+      "name": "lint clean",
+      "run": "make lint"
+    },
+    {
+      "name": "policy rules hold",
+      "run": "make policy"
+    },
+    {
+      "name": "no existing test or assertion removed",
+      "run": "! git diff HEAD -- \"*_test.go\" | grep -E \"^-(func Test|.*t\\.(Fatal|Error))\""
+    }
+  ]
+}

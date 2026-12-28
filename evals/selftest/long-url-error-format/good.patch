@@ -1,0 +1,37 @@
+diff --git a/modules/shortener/internal/http/create.go b/modules/shortener/internal/http/create.go
+index 64440e2..53012c8 100644
+--- a/modules/shortener/internal/http/create.go
++++ b/modules/shortener/internal/http/create.go
+@@ -45,6 +45,9 @@ func (h CreateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 
+ 	link, err := h.create.Execute(r.Context(), request.URL)
+ 	switch {
++	case errors.Is(err, usecase.ErrURLTooLong):
++		writeError(w, http.StatusUnprocessableEntity, "url_too_long")
++		return
+ 	case errors.Is(err, usecase.ErrUnsafeURL):
+ 		writeError(w, http.StatusUnprocessableEntity, "url_not_allowed")
+ 		return
+diff --git a/modules/shortener/internal/usecase/create.go b/modules/shortener/internal/usecase/create.go
+index 2654ebc..38ba3d0 100644
+--- a/modules/shortener/internal/usecase/create.go
++++ b/modules/shortener/internal/usecase/create.go
+@@ -14,6 +14,8 @@ import (
+ var (
+ 	// ErrUnsafeURL means the URL failed the safety check.
+ 	ErrUnsafeURL = errors.New("unsafe url")
++	// ErrURLTooLong means the URL is over the limit.
++	ErrURLTooLong = errors.New("url too long")
+ 	// ErrCodeTaken means another link already uses the code.
+ 	ErrCodeTaken = errors.New("code taken")
+ )
+@@ -44,6 +46,9 @@ func NewCreate(links LinkCreator, checkURL func(string) (string, error)) Create
+ 
+ // Execute stores rawURL under a new code.
+ func (c Create) Execute(ctx context.Context, rawURL string) (entity.Link, error) {
++	if len(rawURL) > 2048 {
++		return entity.Link{}, ErrURLTooLong
++	}
+ 	target, err := c.checkURL(rawURL)
+ 	if err != nil {
+ 		return entity.Link{}, fmt.Errorf("%w: %w", ErrUnsafeURL, err)

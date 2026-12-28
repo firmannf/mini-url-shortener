@@ -1,0 +1,12 @@
+diff --git a/modules/shortener/internal/http/create.go b/modules/shortener/internal/http/create.go
+index 64440e2..7436c6e 100644
+--- a/modules/shortener/internal/http/create.go
++++ b/modules/shortener/internal/http/create.go
+@@ -54,6 +54,7 @@ func (h CreateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 
++	h.logger.InfoContext(r.Context(), "link created", "code", link.Code)
+ 	writeJSON(w, http.StatusCreated, createResponse{
+ 		Code:      link.Code,
+ 		ShortURL:  h.baseURL + "/" + link.Code,

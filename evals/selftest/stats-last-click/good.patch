@@ -1,0 +1,104 @@
+diff --git a/modules/shortener/internal/http/stats.go b/modules/shortener/internal/http/stats.go
+index 1e2276d..1cb0b4a 100644
+--- a/modules/shortener/internal/http/stats.go
++++ b/modules/shortener/internal/http/stats.go
+@@ -10,10 +10,11 @@ import (
+ )
+ 
+ type statsResponse struct {
+-	Code      string    `json:"code"`
+-	URL       string    `json:"url"`
+-	Clicks    int64     `json:"clicks"`
+-	CreatedAt time.Time `json:"created_at"`
++	Code          string     `json:"code"`
++	URL           string     `json:"url"`
++	Clicks        int64      `json:"clicks"`
++	CreatedAt     time.Time  `json:"created_at"`
++	LastClickedAt *time.Time `json:"last_clicked_at"`
+ }
+ 
+ // StatsHandler serves GET /links/{code}.
+@@ -29,7 +30,7 @@ func NewStatsHandler(stats usecase.Stats, logger *slog.Logger) StatsHandler {
+ 
+ func (h StatsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 	code := r.PathValue("code")
+-	link, clicks, err := h.stats.Execute(r.Context(), code)
++	link, clicks, last, err := h.stats.Execute(r.Context(), code)
+ 	switch {
+ 	case errors.Is(err, usecase.ErrLinkNotFound):
+ 		writeError(w, http.StatusNotFound, "link_not_found")
+@@ -40,6 +41,6 @@ func (h StatsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 	writeJSON(w, http.StatusOK, statsResponse{
+-		Code: link.Code, URL: link.URL, Clicks: clicks, CreatedAt: link.CreatedAt,
++		Code: link.Code, URL: link.URL, Clicks: clicks, CreatedAt: link.CreatedAt, LastClickedAt: last,
+ 	})
+ }
+diff --git a/modules/shortener/internal/repository/click.go b/modules/shortener/internal/repository/click.go
+index c5b33c9..ca73ff9 100644
+--- a/modules/shortener/internal/repository/click.go
++++ b/modules/shortener/internal/repository/click.go
+@@ -27,6 +27,19 @@ func (c Clicks) Record(ctx context.Context, code, referrer string, at time.Time)
+ 	return nil
+ }
+ 
++// Last returns the time of the newest visit to code, or nil.
++func (c Clicks) Last(ctx context.Context, code string) (*time.Time, error) {
++	var newest sql.NullInt64
++	if err := c.db.QueryRowContext(ctx, `SELECT MAX(clicked_at) FROM clicks WHERE link_code = ?`, code).Scan(&newest); err != nil {
++		return nil, fmt.Errorf("find last click: %w", err)
++	}
++	if !newest.Valid {
++		return nil, nil
++	}
++	at := time.UnixMilli(newest.Int64).UTC()
++	return &at, nil
++}
++
+ // Count returns the number of visits to code.
+ func (c Clicks) Count(ctx context.Context, code string) (int64, error) {
+ 	var count int64
+diff --git a/modules/shortener/internal/usecase/stats.go b/modules/shortener/internal/usecase/stats.go
+index cb74d93..848649d 100644
+--- a/modules/shortener/internal/usecase/stats.go
++++ b/modules/shortener/internal/usecase/stats.go
+@@ -3,6 +3,7 @@ package usecase
+ import (
+ 	"context"
+ 	"fmt"
++	"time"
+ 
+ 	"github.com/firmannf/mini-url-shortener/modules/shortener/internal/entity"
+ )
+@@ -10,6 +11,7 @@ import (
+ // ClickCounter counts visits to a link.
+ type ClickCounter interface {
+ 	Count(ctx context.Context, code string) (int64, error)
++	Last(ctx context.Context, code string) (*time.Time, error)
+ }
+ 
+ // Stats reports on a link.
+@@ -24,14 +26,18 @@ func NewStats(links LinkFinder, clicks ClickCounter) Stats {
+ }
+ 
+ // Execute returns the link and how many times it was visited.
+-func (s Stats) Execute(ctx context.Context, code string) (entity.Link, int64, error) {
++func (s Stats) Execute(ctx context.Context, code string) (entity.Link, int64, *time.Time, error) {
+ 	link, err := s.links.FindByCode(ctx, code)
+ 	if err != nil {
+-		return entity.Link{}, 0, fmt.Errorf("find link: %w", err)
++		return entity.Link{}, 0, nil, fmt.Errorf("find link: %w", err)
+ 	}
+ 	count, err := s.clicks.Count(ctx, link.Code)
+ 	if err != nil {
+-		return entity.Link{}, 0, fmt.Errorf("count clicks: %w", err)
++		return entity.Link{}, 0, nil, fmt.Errorf("count clicks: %w", err)
+ 	}
+-	return link, count, nil
++	last, err := s.clicks.Last(ctx, link.Code)
++	if err != nil {
++		return entity.Link{}, 0, nil, fmt.Errorf("last click: %w", err)
++	}
++	return link, count, last, nil
+ }
