@@ -13,11 +13,14 @@ type fakeFinder struct{ link entity.Link }
 
 func (f fakeFinder) FindByCode(context.Context, string) (entity.Link, error) { return f.link, nil }
 
-type fakeRecorder struct{ calls int }
+type fakeRecorder struct {
+	calls int
+	err   error
+}
 
 func (f *fakeRecorder) Record(context.Context, string, string, time.Time) error {
 	f.calls++
-	return nil
+	return f.err
 }
 
 func TestRedirectHonorsExpiry(t *testing.T) {
@@ -52,5 +55,15 @@ func TestRedirectHonorsExpiry(t *testing.T) {
 				t.Fatalf("target = %q, clicks = %d; want %q, %d", target, clicks.calls, wantTarget, wantClicks)
 			}
 		})
+	}
+}
+
+func TestRedirectWorksWhenTheClickCannotBeStored(t *testing.T) {
+	clicks := &fakeRecorder{err: errors.New("disk full")}
+	redirect := NewRedirect(fakeFinder{entity.Link{Code: "abc", URL: "https://example.com"}}, clicks)
+
+	target, err := redirect.Execute(t.Context(), "abc", "")
+	if err != nil || target != "https://example.com" {
+		t.Fatalf("target = %q, error = %v", target, err)
 	}
 }

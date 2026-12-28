@@ -137,3 +137,28 @@ func TestCreateRefusesBadRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestRedirectAcceptsALongReferrer(t *testing.T) {
+	server, db := newTestServer(t)
+	code := createLink(t, server, `{"url":"https://example.com"}`)
+	for _, referrer := range []string{
+		"https://news.example.com/?utm=" + strings.Repeat("a", 300),
+		"https://news.example.com/" + strings.Repeat("é", 300),
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/"+code, nil)
+		request.Header.Set("Referer", referrer)
+		response := httptest.NewRecorder()
+		server.ServeHTTP(response, request)
+		if response.Code != http.StatusFound {
+			t.Fatalf("status = %d, body = %s", response.Code, response.Body)
+		}
+	}
+
+	var stored int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM clicks WHERE referrer LIKE 'https://news.example.com/%'`).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored != 2 {
+		t.Fatalf("stored clicks = %d, want 2", stored)
+	}
+}
