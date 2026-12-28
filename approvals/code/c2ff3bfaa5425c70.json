@@ -1,0 +1,7 @@
+{
+  "fingerprint": "c2ff3bfaa5425c70",
+  "version": "reference branch",
+  "approver": "reference solution (not a human review)",
+  "note": "Expiry check runs before the click and before the URL is returned.",
+  "approved_at": "2026-12-28T00:00:00Z"
+}
