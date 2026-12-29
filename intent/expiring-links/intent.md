@@ -1,5 +1,5 @@
 # Intent: expiring links
-Author: firmannf (role to confirm). Status: draft.
+Author: firmannf (FDE). Status: accepted.
 
 ## Problem
 Links never expire, so old links work forever and stay in the database forever. This matters for three reasons:
