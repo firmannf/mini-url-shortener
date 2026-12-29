@@ -25,14 +25,16 @@ People who create links, including those whose existing links will stop working,
 - No link is permanent.
 - The expiry is fixed once a link is created. There are no accounts, so we cannot tell the creator from anyone else.
 - The expired answer never reveals where the link pointed.
+- A deleted link's short code is never used again, so old shared links cannot lead somewhere new and a new link cannot inherit old click history.
 - Click history is kept when a link is deleted. It will keep growing until it is archived, so this change meets the storage goal for links only.
 
 ## Out of scope
 - Archiving click history, which needs its own intent.
+- Looking up a link's clicks after it is deleted. The clicks are kept, but the lookup answers "not found".
 - Accounts and link ownership.
 - Reminders before a link expires.
 - Expiry by number of clicks.
 
 ## Open questions
-- Can a deleted link's short code be used again? If so, old shared links could lead somewhere new, and the new link could inherit the old click history.
-- Can anyone still look up a link's clicks after it is deleted? Today the lookup needs the link to exist.
+- Can a deleted link's short code be used again? Answered: no. Random codes make reuse very unlikely but do not rule it out, so the spec must make sure of it.
+- Can anyone still look up a link's clicks after it is deleted? Answered: no, this is out of scope for now. The clicks are kept.
