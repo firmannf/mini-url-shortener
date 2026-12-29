@@ -12,7 +12,7 @@ Links never expire, so old links work forever. This matters for two reasons:
 - A visitor who opens an expired link gets 410 Gone, and is not redirected.
 
 We will know it worked when:
-- no expired link sends a visitor to its destination
+- no expired link sends a visitor to its destination, except while a release is rolled back to a version without expiry
 - links without an expiry, and links that have not expired yet, redirect and count clicks as before.
 
 ## Affected users and systems

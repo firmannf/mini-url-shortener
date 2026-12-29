@@ -1,5 +1,5 @@
 # Spec: expiring links
-From: [intent.md](intent.md) (accepted). Status: draft, ready for review. All areas of concern are decided.
+From: [intent.md](intent.md) (accepted). Status: accepted.
 Skills applied: api-conventions, redirect-policy.
 
 "C1" to "C6" refer to the areas of concern at the end. A requirement marked with one follows that decision.
@@ -71,6 +71,13 @@ Paths are inside `modules/shortener/`, except `README.md`. The three protected f
 ### Tests
 - Route tests in `modules/shortener/shortener_test.go` cover every new behavior. To test an expired link, they move `expires_at` into the past in the test database.
 - Use case tests with a fixed clock cover the exact limits: one millisecond before expiry, the expiry moment itself, exactly 30 days, and one millisecond over.
+- A rollback check proves R18. It runs the previous version on a database that the new version has migrated, and checks that:
+  - it starts, creates a link, and redirects that link
+  - it redirects an existing link without an expiry
+  - it redirects an expired link, which is the risk accepted in C3
+  - the expired link answers 410 again once the new version is back
+
+  `make rehearse` does not cover this: after a rollback it only checks which version is live. `plan.md` will say how to run the check.
 
 ## How each constraint is met
 | Constraint | Source | Met by |
@@ -104,7 +111,7 @@ All five are answered in the intent. The last answer was changed on 2026-12-29 t
 | What does the lookup show for an expired link? | Its details and clicks, but not where it pointed | R14, C1, C2 |
 
 ## Areas of concern
-Decisions were made by firmannf on 2026-12-29.
+Decided by firmannf on 2026-12-29 as product owner. In this practice repo firmannf also plays the policy owners, and agreed as security (C1, C3) and as the API team (C2, C4, C6).
 
 1. **C1. The lookup shows the target URL, which redirect-policy 3 forbids.** Owner: security.
    - **Conflict:** the policy says a response that is not a redirect never carries the target URL. The intent first said the lookup of an expired link still shows it. The current code already breaks the rule for every link, in both `GET /links/{code}` and the `POST /links` answer. This change makes it matter more: anyone who gets a 410 can add `/links` to the address and read the destination.
@@ -113,14 +120,14 @@ Decisions were made by firmannf on 2026-12-29.
 2. **C2. api-conventions 5 does not clearly allow the lookup of an expired link.** Owner: API team.
    - **Conflict:** unavailable links return 404, and the only exception is for *opening* an expired link. Read strictly, `GET /links/{code}` should then answer 404. The intent wants the full answer.
    - **Decided:** answer 200 with the clicks (R14). Reason: creators can still see the results after a link ends. Rule 5 now says that the lookup keeps answering for expired links until they are deleted.
-3. **C3. A rollback makes expired links work again.** Owner: product owner, with whoever runs the release.
-   - **Conflict:** CLAUDE.md requires that the previous version runs after a rollback. That version ignores `expires_at`, so it would redirect expired links and count the clicks, while the intent says no expired link ever redirects. It would also refuse new requests that contain `expires_at`, with 400.
-   - **Decided:** accept this for the length of a rollback, state it in the release ticket, and prefer a quick forward fix. The stored expiries survive, so they apply again as soon as the new version is back. Reason: this avoids splitting the change into two releases.
+3. **C3. A rollback makes expired links work again.** Owner: product owner and security, with whoever runs the release.
+   - **Conflict:** CLAUDE.md requires that the previous version runs after a rollback. That version ignores `expires_at`, so it would redirect expired links and count the clicks, while the intent first said no expired link ever redirects. It would also refuse new requests that contain `expires_at`, with 400.
+   - **Decided:** accept this for the length of a rollback, state it in the release ticket, and prefer a quick forward fix. The stored expiries survive, so they apply again as soon as the new version is back. Reason: this avoids splitting the change into two releases. The intent now has this exception.
 4. **C4. Should a time with another offset be accepted, such as `+07:00`?** Owner: API team.
    - **Unclear:** api-conventions 3 says times cross the API in UTC, but not what to do with a valid time in another offset.
    - **Decided:** refuse it with 400 (R4). Reason: this is the strict reading. Accepting and converting it is friendlier, and can be added later without breaking anyone.
 5. **C5. The answers for links without an expiry gain a field.** Owner: product owner.
-   - **Conflict:** the intent says these links keep working exactly as now, and that the lookup shows everything "as today". api-conventions 4 requires optional fields to be present as `null`, so both answers gain `"expires_at": null`.
+   - **Conflict:** the intent says links without an expiry "keep working exactly as they do now". api-conventions 4 requires optional fields to be present as `null`, so both answers gain `"expires_at": null`.
    - **Decided:** add the field. Reason: redirects do not change, and without it nobody could look up when a link expires.
 6. **C6. The new error codes become part of the API.** Owner: API team.
    - **Unclear:** no skill names codes for these cases, and they are hard to rename once clients use them.
