@@ -2,10 +2,9 @@
 Author: firmannf (FDE). Status: accepted.
 
 ## Problem
-Links never expire, so old links work forever and stay in the database forever. This matters for three reasons:
+Links never expire, so old links work forever. This matters for two reasons:
 - **Security:** spammers and phishing campaigns can rely on permanent redirects.
 - **Product control:** creators cannot end a link after a promo, invite or time-boxed share, so stale or sensitive destinations keep resolving.
-- **Storage hygiene:** dead mappings are never cleared out, so the database grows forever. This change does not solve that: deleting links gets its own intent.
 
 ## Proposed outcome
 - Creators can choose when a link expires, up to 30 days ahead.
