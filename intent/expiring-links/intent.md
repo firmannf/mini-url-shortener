@@ -12,7 +12,7 @@ Links never expire, so old links work forever. This matters for two reasons:
 - A visitor who opens an expired link gets 410 Gone, and is not redirected.
 
 We will know it worked when:
-- no expired link sends a visitor to its destination
+- no expired link sends a visitor to its destination, except while a release is rolled back to a version without expiry
 - links without an expiry, and links that have not expired yet, redirect and count clicks as before.
 
 ## Affected users and systems
@@ -35,4 +35,4 @@ People who create links, visitors, the API, and the database.
 - What happens if the requested expiry is in the past, or more than 30 days ahead? Answered: we refuse to create the link and say why.
 - Do visits to an expired link count as clicks? Answered: no, because nobody reached the destination.
 - Does the API team agree to 410 for expired links? Their convention is 404 for unavailable links, without revealing that a code was ever used. Answered: yes, as an exception for expired links.
-- What does the click lookup show for an expired link? Answered: everything, as today, including where the link pointed. We accept that anyone with the short code can still find the destination there, with no end date until links are deleted.
+- What does the click lookup show for an expired link? Answered: its details and clicks, but not where the link pointed. The redirect policy does not allow it, and it would reveal what the 410 hides.
