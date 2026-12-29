@@ -40,5 +40,6 @@ People who create links, visitors, the API, and the database.
 - What happens if the requested expiry is in the past, or more than 30 days ahead? Answered: we refuse to create the link and say why.
 - Do visits to an expired link count as clicks? Answered: no, because nobody reached the destination.
 - Does the API team agree to 410 for expired links? Their convention is 404 for unavailable links, without revealing that a code was ever used. Answered: yes, as an exception for expired links.
+- What does the click lookup show for a link that has expired but is not deleted yet? Answered: everything, as today, including where the link pointed. We accept that anyone with the short code can still find the destination there for those 7 days.
 - Can a deleted link's short code be used again? Answered: no. Random codes make reuse very unlikely but do not rule it out, so the spec must make sure of it.
 - Can anyone still look up a link's clicks after it is deleted? Answered: no, this is out of scope for now. The clicks are kept.
